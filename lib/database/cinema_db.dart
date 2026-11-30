@@ -33,4 +33,16 @@ class CinemaDatabase {
     );
     return db;
   }
+
+  Future<void> _createDB(Database db, int version) async {
+    await db.execute('''
+      CREATE TABLE orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_number INTEGER NOT NULL,
+        summary TEXT NOT NULL,
+        total REAL NOT NULL,
+        date TEXT NOT NULL
+      )
+    ''');
+  }
 }
