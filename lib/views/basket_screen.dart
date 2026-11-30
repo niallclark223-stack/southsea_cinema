@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/cart_item.dart';
+import 'package:southsea_cinema/models/order_record.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
-import 'package:southsea_cinema/database/cinema_db.dart';
-import 'package:southsea_cinema/models/order_record.dart';
 
 class BasketScreen extends StatefulWidget {
   const BasketScreen({super.key});
@@ -17,6 +17,28 @@ class BasketScreen extends StatefulWidget {
 
 class _BasketScreenState extends State<BasketScreen> {
   String _confirmationMessage = '';
+  List<OrderRecord> _orders = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOrders();
+  }
+
+  Future<void> _loadOrders() async {
+    try {
+      final List<OrderRecord> orders = await CinemaDatabase.instance.getOrders();
+      if (!mounted) return;
+      setState(() {
+        _orders = orders;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _orders = [];
+      });
+    }
+  }
 
   String _buildSummary(List<CartItem> items) {
     final List<String> parts = [];
@@ -40,11 +62,69 @@ class _BasketScreenState extends State<BasketScreen> {
     });
   }
 
-  void _checkout() {
-    setState(() {
-      BasketRepository.instance.clear();
-      _confirmationMessage = 'Booking confirmed. Thank you!';
-    });
+  Future<void> _checkout() async {
+    final BasketRepository basket = BasketRepository.instance;
+    final List<CartItem> items = basket.getItems();
+    if (items.isEmpty) {
+      return;
+    }
+
+    try {
+      final int orderNumber =
+          await CinemaDatabase.instance.getNextOrderNumber();
+      final OrderRecord order = OrderRecord(
+        orderNumber: orderNumber,
+        summary: _buildSummary(items),
+        total: basket.total,
+        date: _formatDate(DateTime.now()),
+      );
+      await CinemaDatabase.instance.insertOrder(order);
+      basket.clear();
+      if (!mounted) return;
+      setState(() {
+        _confirmationMessage = 'Booking #$orderNumber confirmed. Thank you!';
+      });
+      await _loadOrders();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _confirmationMessage = 'Could not save your booking. Please try again.';
+      });
+    }
+  }
+
+  Widget _buildPastBookings() {
+    final Widget list;
+    if (_orders.isEmpty) {
+      list = const Text('No past bookings yet');
+    } else {
+      list = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final OrderRecord order in _orders)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Booking #${order.orderNumber}'),
+              subtitle: Text('${order.summary}\n${order.date}'),
+              isThreeLine: true,
+              trailing: Text('£${order.total.toStringAsFixed(2)}'),
+            ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: 32),
+        const Text(
+          'Past bookings',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        list,
+      ],
+    );
   }
 
   @override
@@ -54,17 +134,16 @@ class _BasketScreenState extends State<BasketScreen> {
 
     final Widget content;
     if (items.isEmpty) {
-      if (_confirmationMessage.isNotEmpty) {
-        content = Column(
-          children: [
-            const Text('Your basket is empty'),
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Your basket is empty'),
+          if (_confirmationMessage.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(_confirmationMessage),
           ],
-        );
-      } else {
-        content = const Text('Your basket is empty');
-      }
+        ],
+      );
     } else {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,6 +170,10 @@ class _BasketScreenState extends State<BasketScreen> {
             'Total: £${basket.total.toStringAsFixed(2)}',
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
+          if (_confirmationMessage.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(_confirmationMessage),
+          ],
           const SizedBox(height: 16),
           PrimaryButton(label: 'Checkout', onPressed: _checkout),
         ],
@@ -104,7 +187,13 @@ class _BasketScreenState extends State<BasketScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
-        child: content,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            content,
+            _buildPastBookings(),
+          ],
+        ),
       ),
     );
   }
