@@ -6,8 +6,10 @@ class NavDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
     return Drawer(
-      backgroundColor: cinemaBackground,
+      backgroundColor: theme.scaffoldBackgroundColor,
       child: SafeArea(
         child: ListView(
           padding: EdgeInsets.zero,
@@ -15,14 +17,14 @@ class NavDrawer extends StatelessWidget {
             Container(
               height: 60,
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              color: cinemaSurface,
+              color: theme.appBarTheme.backgroundColor,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       appTitle,
-                      style: cinemaHeaderStyle,
+                      style: theme.appBarTheme.titleTextStyle,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -35,9 +37,9 @@ class NavDrawer extends StatelessWidget {
                 ],
               ),
             ),
-            const DrawerTile(title: 'Home', route: '/'),
+            const DrawerTile(title: 'Home', route: '/home'),
             const DrawerTile(title: 'My Basket', route: '/basket'),
-            const DrawerTile(title: 'My Settings', route: '/settings'), 
+            const DrawerTile(title: 'My Settings', route: '/settings'),
           ],
         ),
       ),
@@ -54,7 +56,10 @@ class DrawerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      title: Text(title, style: const TextStyle(color: cinemaFontWhite)),
+      title: Text(
+        title,
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+      ),
       onTap: () {
         Navigator.pop(context);
         if (route != null) {
