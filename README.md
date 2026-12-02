@@ -12,9 +12,9 @@ Light and dark mode switch in My Settings, remembered between launches.
 Navigation drawer with Home, My Basket and My Settings.
 Screenshots
 
-Film list page
+assets/images/movie_listing.jpg
 
-Basket page
+assets/images/basket_screen.jpg
 
 Supported platforms
 
